@@ -8,6 +8,16 @@
         "category": "Anime",
         "versions": [
             {
+                "version": "15.0.0.3",
+                "changelog": "Built from official AniList upstream v15; includes English-only voice actor filtering.",
+                "targetAbi": "12.1.0.0",
+                "sourceUrl": "https://github.com/TwistedZeon/AniList-English/releases/download/v15.0.0.3/AniList-English_15.0.0.3.zip",
+                "checksum": "3b980375cbeac47e819a71c4d3230fdd",
+                "timestamp": "2026-12-01T20:10:41Z",
+                "repositoryName": "TwistedZeon AniList English",
+                "repositoryUrl": "https://raw.githubusercontent.com/TwistedZeon/AniList-English/main/manifest.json"
+            },
+            {
                 "version": "15.0.0.2",
                 "changelog": "Built from official AniList upstream v15; includes English-only voice actor filtering.",
                 "targetAbi": "12.1.0.0",
