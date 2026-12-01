@@ -177,6 +177,31 @@ def main() -> None:
     text = name_pattern.sub(r'\1"' + CUSTOM_NAME + r'"\3', text, count=1)
     path.write_text(text, encoding="utf-8")
 
+    # The display name contains a space ("AniList English"), but the upstream
+    # GetHttpClient method also uses Name as an HTTP User-Agent product token.
+    # ProductInfoHeaderValue rejects whitespace in that token, which prevents
+    # every AniList API request. Keep the friendly display name while assigning
+    # a valid, stable product token to the User-Agent header.
+    plugin_cs = source / "Jellyfin.Plugin.AniList" / "Plugin.cs"
+    if not plugin_cs.exists():
+        fail("Could not find Jellyfin.Plugin.AniList/Plugin.cs for User-Agent fix")
+    plugin_text = plugin_cs.read_text(encoding="utf-8-sig")
+    user_agent_pattern = re.compile(
+        r"new\s+ProductInfoHeaderValue\s*\(\s*Name\s*,\s*Version\.ToString\(\)\s*\)"
+    )
+    plugin_text, user_agent_count = user_agent_pattern.subn(
+        'new ProductInfoHeaderValue("AniListEnglish", Version.ToString())',
+        plugin_text,
+        count=1,
+    )
+    if user_agent_count != 1:
+        fail(
+            "Expected exactly one ProductInfoHeaderValue(Name, Version.ToString()) "
+            f"call in Plugin.cs for the User-Agent fix; found {user_agent_count}"
+        )
+    plugin_cs.write_text(plugin_text, encoding="utf-8")
+    print("Set HTTP User-Agent product token to AniListEnglish (display name remains AniList English)")
+
     # Parse the upstream assembly version then reserve the fourth component for this fork.
     props_file = source / "Directory.Build.props"
     if not props_file.exists():
