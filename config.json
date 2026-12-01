@@ -1,0 +1,7 @@
+{
+  "pluginName": "AniList English",
+  "pluginGuid": "bdbd520e-c8c0-4ca7-8700-f1967c531054",
+  "targetAbiFallback": "12.1.0.0",
+  "upstreamRepository": "https://github.com/jellyfin/jellyfin-plugin-anilist.git",
+  "upstreamApi": "https://api.github.com/repos/jellyfin/jellyfin-plugin-anilist/releases/latest"
+}

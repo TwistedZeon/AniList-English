@@ -1,0 +1,47 @@
+diff --git a/Jellyfin.Plugin.AniList/Configuration/PluginConfiguration.cs b/Jellyfin.Plugin.AniList/Configuration/PluginConfiguration.cs
+index 0000000..0000000 100644
+--- a/Jellyfin.Plugin.AniList/Configuration/PluginConfiguration.cs
++++ b/Jellyfin.Plugin.AniList/Configuration/PluginConfiguration.cs
+@@ -27,4 +27,5 @@ public enum LanguageFilterType {
+         Localized,
+         Japanese,
+-        All
++        All,
++        English
+     }
+diff --git a/Jellyfin.Plugin.AniList/Providers/AniList/ApiModel.cs b/Jellyfin.Plugin.AniList/Providers/AniList/ApiModel.cs
+index 0000000..0000000 100644
+--- a/Jellyfin.Plugin.AniList/Providers/AniList/ApiModel.cs
++++ b/Jellyfin.Plugin.AniList/Providers/AniList/ApiModel.cs
+@@ -186,9 +186,15 @@ public List<PersonInfo> GetPeopleInfo()
+                 foreach (Staff va in edge.voiceActors)
+                 {
+                     if (config.PersonLanguageFilterPreference != LanguageFilterType.All)
+                     {
++                        if (config.PersonLanguageFilterPreference == LanguageFilterType.English
++                            && !string.Equals(va.language, "English", StringComparison.OrdinalIgnoreCase))
++                        {
++                            continue;
++                        }
++
+                         if (config.PersonLanguageFilterPreference == LanguageFilterType.Japanese
+                             && !va.language.Equals("Japanese", StringComparison.OrdinalIgnoreCase))
+                         {
+                             continue;
+                         }
+diff --git a/Jellyfin.Plugin.AniList/Configuration/configPage.html b/Jellyfin.Plugin.AniList/Configuration/configPage.html
+index 0000000..0000000 100644
+--- a/Jellyfin.Plugin.AniList/Configuration/configPage.html
++++ b/Jellyfin.Plugin.AniList/Configuration/configPage.html
+@@ -28,8 +28,9 @@
+                             <label class="selectLabel" for="filterPeopleByLanguage">Filter People by Language Preference</label>
+                             <select is="emby-select" id="filterPeopleByLanguage" name="filterPeopleByLanguage" class="emby-select-withcolor emby-select">
+                                 <option id="optLanguageLocalized" value="Localized">Localized</option>
+                                 <option id="optLanguageJapanese" value="Japanese">Japanese</option>
++                                <option id="optLanguageEnglish" value="English">English</option>
+                                 <option id="optLanguageAll" value="All">Do not filter</option>
+                             </select>
+-                            <div class="fieldDescription">This setting will only keep people with chosen language. Choosing Localized will retain everybody except Japanese VAs.</div>
++                            <div class="fieldDescription">This setting filters voice actors by AniList language. Localized keeps everyone except Japanese VAs; English keeps only VAs AniList marks as English.</div>
+                         </div>
+*** End Patch
