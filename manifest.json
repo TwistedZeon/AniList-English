@@ -1,1 +1,23 @@
-[]
+[
+    {
+        "guid": "bdbd520e-c8c0-4ca7-8700-f1967c531054",
+        "name": "AniList English",
+        "description": "A community-maintained AniList plugin fork with an English-only voice actor filter.",
+        "overview": "AniList metadata provider with English-only voice actor filtering.",
+        "owner": "TwistedZeon",
+        "category": "Anime",
+        "versions": [
+            {
+                "version": "15.0.0.1",
+                "changelog": "Built from official AniList upstream v15; includes English-only voice actor filtering.",
+                "targetAbi": "12.1.0.0",
+                "sourceUrl": "https://github.com/jellyfin/jellyfin-plugin-anilist/tree/v15",
+                "checksum": "91a8a6dfd3d6308bdf63d4ae4c70fd46",
+                "timestamp": "2026-12-01T16:39:47Z",
+                "repositoryName": "TwistedZeon AniList English",
+                "repositoryUrl": "https://raw.githubusercontent.com/TwistedZeon/AniList-English/main/manifest.json",
+                "url": "https://github.com/TwistedZeon/AniList-English/releases/download/v15.0.0.1/AniList-English_15.0.0.1.zip"
+            }
+        ]
+    }
+]
