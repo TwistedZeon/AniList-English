@@ -1,0 +1,136 @@
+name: Build and publish AniList English
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - 'manifest.json'
+      - 'state/**'
+  schedule:
+    - cron: '23 08 * * *'
+  workflow_dispatch:
+    inputs:
+      force_rebuild:
+        description: Rebuild the latest upstream release even if already processed
+        required: false
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: anilist-english-release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Set up .NET 10
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Resolve latest upstream release
+        id: upstream
+        env:
+          GH_TOKEN: ${{ github.token }}
+          FORCE_REBUILD: ${{ inputs.force_rebuild || 'false' }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          tag="$(gh api repos/jellyfin/jellyfin-plugin-anilist/releases/latest --jq '.tag_name')"
+          if [[ -z "$tag" || "$tag" == "null" ]]; then
+            echo 'Could not determine the latest AniList upstream release tag.' >&2
+            exit 1
+          fi
+          previous="$(cat state/last-upstream-tag.txt 2>/dev/null || true)"
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          if [[ "$tag" == "$previous" && "$FORCE_REBUILD" != 'true' ]]; then
+            echo 'skip=true' >> "$GITHUB_OUTPUT"
+            echo "No new upstream release (still $tag)."
+          else
+            echo 'skip=false' >> "$GITHUB_OUTPUT"
+            echo "New upstream release: $tag"
+          fi
+
+      - name: Download upstream source
+        if: steps.upstream.outputs.skip != 'true'
+        env:
+          UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
+        run: git clone --quiet --depth 1 --branch "$UPSTREAM_TAG" https://github.com/jellyfin/jellyfin-plugin-anilist.git upstream
+
+      - name: Apply English filter and assign fork identity
+        if: steps.upstream.outputs.skip != 'true'
+        id: prepare
+        env:
+          LAST_PLUGIN_VERSION_FILE: state/last-plugin-version.txt
+        run: python3 scripts/prepare_source.py upstream "$LAST_PLUGIN_VERSION_FILE"
+
+      - name: Build plugin
+        if: steps.upstream.outputs.skip != 'true'
+        run: |
+          dotnet publish upstream/Jellyfin.Plugin.AniList/Jellyfin.Plugin.AniList.csproj \
+            --configuration Release \
+            --framework net10.0 \
+            --no-self-contained \
+            --output publish
+
+      - name: Package plugin
+        if: steps.upstream.outputs.skip != 'true'
+        env:
+          UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
+          PLUGIN_VERSION: ${{ steps.prepare.outputs.plugin_version }}
+          TARGET_ABI: ${{ steps.prepare.outputs.target_abi }}
+        run: |
+          python3 scripts/package_plugin.py \
+            --publish publish \
+            --version "$PLUGIN_VERSION" \
+            --target-abi "$TARGET_ABI" \
+            --upstream-tag "$UPSTREAM_TAG" \
+            --output-dir "package/AniList-English_$PLUGIN_VERSION"
+
+      - name: Publish GitHub release and update Jellyfin manifest
+        if: steps.upstream.outputs.skip != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          UPSTREAM_TAG: ${{ steps.upstream.outputs.tag }}
+          PLUGIN_VERSION: ${{ steps.prepare.outputs.plugin_version }}
+          TARGET_ABI: ${{ steps.prepare.outputs.target_abi }}
+        run: |
+          set -euo pipefail
+          archive="package/AniList-English_${PLUGIN_VERSION}.zip"
+          release_tag="v${PLUGIN_VERSION}"
+          notes="AniList English ${PLUGIN_VERSION}\n\nBuilt from official AniList upstream ${UPSTREAM_TAG}. Adds an English-only voice actor filter.\n\nThis is an unofficial community build."
+          if gh release view "$release_tag" >/dev/null 2>&1; then
+            gh release upload "$release_tag" "$archive" --clobber
+            gh release edit "$release_tag" --title "AniList English ${PLUGIN_VERSION}" --notes "$notes"
+          else
+            gh release create "$release_tag" "$archive" \
+              --title "AniList English ${PLUGIN_VERSION}" \
+              --notes "$notes"
+          fi
+          python3 scripts/update_manifest.py \
+            --archive "$archive" \
+            --version "$PLUGIN_VERSION" \
+            --target-abi "$TARGET_ABI" \
+            --upstream-tag "$UPSTREAM_TAG"
+          printf '%s\n' "$UPSTREAM_TAG" > state/last-upstream-tag.txt
+          printf '%s\n' "$PLUGIN_VERSION" > state/last-plugin-version.txt
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add manifest.json state/last-upstream-tag.txt state/last-plugin-version.txt
+          if ! git diff --cached --quiet; then
+            git commit -m "Publish AniList English ${PLUGIN_VERSION}"
+            git push
+          fi
+
+      - name: Report skipped build
+        if: steps.upstream.outputs.skip == 'true'
+        run: echo 'No upstream release changes detected; the current Jellyfin package remains unchanged.'
