@@ -107,7 +107,7 @@ jobs:
           set -euo pipefail
           archive="package/AniList-English_${PLUGIN_VERSION}.zip"
           release_tag="v${PLUGIN_VERSION}"
-          notes="AniList English ${PLUGIN_VERSION}\n\nBuilt from official AniList upstream ${UPSTREAM_TAG}. Adds an English-only voice actor filter.\n\nThis is an unofficial community build."
+          notes="$(printf 'AniList English %s\n\nBuilt from official AniList upstream %s. Adds an English-only voice actor filter.\n\nThis is an unofficial community build.' "$PLUGIN_VERSION" "$UPSTREAM_TAG")"
           if gh release view "$release_tag" >/dev/null 2>&1; then
             gh release upload "$release_tag" "$archive" --clobber
             gh release edit "$release_tag" --title "AniList English ${PLUGIN_VERSION}" --notes "$notes"
