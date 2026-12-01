@@ -38,16 +38,18 @@ def main():
     archive = Path(a.archive)
     digest = hashlib.md5(archive.read_bytes()).hexdigest()
     stamp = datetime.now(timezone.utc).replace(microsecond=0).isoformat().replace('+00:00', 'Z')
+    # Jellyfin consumes sourceUrl as the downloadable plugin archive URL.
+    # Keep the upstream source link in the changelog instead of sourceUrl.
+    package_url = f'https://github.com/TwistedZeon/AniList-English/releases/download/v{a.version}/{archive.name}'
     version_entry = {
         'version': a.version,
         'changelog': f'Built from official AniList upstream {a.upstream_tag}; includes English-only voice actor filtering.',
         'targetAbi': a.target_abi,
-        'sourceUrl': f'https://github.com/jellyfin/jellyfin-plugin-anilist/tree/{a.upstream_tag}',
+        'sourceUrl': package_url,
         'checksum': digest,
         'timestamp': stamp,
         'repositoryName': 'TwistedZeon AniList English',
-        'repositoryUrl': 'https://raw.githubusercontent.com/TwistedZeon/AniList-English/main/manifest.json',
-        'url': f'https://github.com/TwistedZeon/AniList-English/releases/download/v{a.version}/{archive.name}'
+        'repositoryUrl': 'https://raw.githubusercontent.com/TwistedZeon/AniList-English/main/manifest.json'
     }
     versions = [v for v in item.get('versions', []) if v.get('version') != a.version]
     versions.append(version_entry)
