@@ -120,15 +120,49 @@ def main() -> None:
     subprocess.run(["git", "-C", str(source), "apply", str(patch_file)], check=True)
 
     cs_files = list(source.rglob("*.cs"))
+
+    # The official GUID is referenced both by the server-side Plugin.Id property and
+    # by the embedded configPage.html JavaScript (ApiClient.getPluginConfiguration).
+    # Replacing only C# would give the fork a new identity while leaving its settings
+    # page calling the official plugin GUID. Replace it in all relevant text assets.
+    text_suffixes = {".cs", ".html", ".js", ".json", ".xml"}
     guid_replacements = 0
-    for path in cs_files:
-        text = path.read_text(encoding="utf-8-sig")
+    guid_files: list[Path] = []
+    for path in source.rglob("*"):
+        if not path.is_file() or path.suffix.lower() not in text_suffixes:
+            continue
+        if any(part in {".git", "bin", "obj"} for part in path.parts):
+            continue
+        try:
+            text = path.read_text(encoding="utf-8-sig")
+        except (UnicodeDecodeError, OSError):
+            continue
         count = text.count(ORIGINAL_GUID)
         if count:
             path.write_text(text.replace(ORIGINAL_GUID, CUSTOM_GUID), encoding="utf-8")
             guid_replacements += count
-    if guid_replacements < 1:
-        fail("Could not find the official AniList GUID in C# source; refusing to build with an unmodified identity")
+            guid_files.append(path)
+
+    if not any(path.suffix.lower() == ".cs" for path in guid_files):
+        fail("Could not find the official AniList GUID in C# source; refusing to build with an unmodified server-side identity")
+    if not any(path.suffix.lower() in {".html", ".js"} for path in guid_files):
+        fail("Could not find the official AniList GUID in the configuration UI assets; refusing to build with a potentially broken settings page")
+
+    # Fail closed if a relevant text asset still contains the upstream GUID.
+    remaining_guid_files = []
+    for path in source.rglob("*"):
+        if not path.is_file() or path.suffix.lower() not in text_suffixes:
+            continue
+        if any(part in {".git", "bin", "obj"} for part in path.parts):
+            continue
+        try:
+            if ORIGINAL_GUID in path.read_text(encoding="utf-8-sig"):
+                remaining_guid_files.append(str(path.relative_to(source)))
+        except (UnicodeDecodeError, OSError):
+            continue
+    if remaining_guid_files:
+        fail("Official GUID remains in source/UI files after replacement: " + ", ".join(remaining_guid_files))
+    print("Replaced official plugin GUID in: " + ", ".join(str(p.relative_to(source)) for p in guid_files))
 
     name_pattern = re.compile(r"(public\s+override\s+string\s+Name\s*=>\s*)([^;]+)(;)")
     name_matches = []
