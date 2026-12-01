@@ -11,12 +11,11 @@
                 "version": "15.0.0.1",
                 "changelog": "Built from official AniList upstream v15; includes English-only voice actor filtering.",
                 "targetAbi": "12.1.0.0",
-                "sourceUrl": "https://github.com/jellyfin/jellyfin-plugin-anilist/tree/v15",
+                "sourceUrl": "https://github.com/TwistedZeon/AniList-English/releases/download/v15.0.0.1/AniList-English_15.0.0.1.zip",
                 "checksum": "91a8a6dfd3d6308bdf63d4ae4c70fd46",
                 "timestamp": "2026-12-01T16:39:47Z",
                 "repositoryName": "TwistedZeon AniList English",
-                "repositoryUrl": "https://raw.githubusercontent.com/TwistedZeon/AniList-English/main/manifest.json",
-                "url": "https://github.com/TwistedZeon/AniList-English/releases/download/v15.0.0.1/AniList-English_15.0.0.1.zip"
+                "repositoryUrl": "https://raw.githubusercontent.com/TwistedZeon/AniList-English/main/manifest.json"
             }
         ]
     }
